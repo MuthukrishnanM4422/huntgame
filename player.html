@@ -1,0 +1,479 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Player - Multi Device Games</title>
+    <link rel="stylesheet" href="styles/main.css">
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🎯 Player</h1>
+            <button onclick="window.location.href='index.html'" class="home-btn">🏠 Home</button>
+        </div>
+
+        <!-- Join Screen -->
+        <div id="join-screen" class="card">
+            <h2>Join Game</h2>
+            <div class="connection-status-small">
+                <span id="player-connection-status">🌐 Multi-Device Ready</span>
+            </div>
+            <div class="form-group">
+                <label for="game-pin">Game PIN</label>
+                <input type="text" id="game-pin" placeholder="Enter 6-digit PIN" maxlength="6">
+            </div>
+            <div class="form-group">
+                <label for="player-name">Your Name</label>
+                <input type="text" id="player-name" placeholder="Enter your name">
+            </div>
+            <button onclick="joinGame()" class="success">Join Game</button>
+        </div>
+
+        <!-- Waiting Screen -->
+        <div id="waiting-screen" class="card hidden">
+            <h2>⏳ Waiting for Game to Start</h2>
+            <div class="player-info">
+                <p>You've joined as: <strong id="player-display-name"></strong></p>
+                <p>Game PIN: <strong id="display-game-pin"></strong></p>
+                <p>Game Mode: <strong id="game-mode-display">Loading...</strong></p>
+            </div>
+            
+            <!-- Live Leaderboard in Waiting Screen -->
+            <div class="live-scores-waiting">
+                <h3>📊 Current Scores</h3>
+                <div class="leaderboard-mini" id="waiting-leaderboard">
+                    <p class="no-data">No scores yet</p>
+                </div>
+            </div>
+            
+            <div class="waiting-message">
+                <div class="loading-spinner"></div>
+                <p>Waiting for the host to start the game...</p>
+                <p class="small">You can join from any device - real-time sync enabled!</p>
+            </div>
+            <div class="players-waiting">
+                <h3>Players in Lobby:</h3>
+                <div class="player-list" id="lobby-players"></div>
+            </div>
+        </div>
+
+        <!-- Quiz Game Screen -->
+        <div id="quiz-game-screen" class="card hidden">
+            <div class="question-header">
+                <div class="question-number">Question <span id="q-number">1</span></div>
+                <div class="timer-large" id="game-timer">00.00s</div>
+            </div>
+            
+            <div class="question-text" id="game-question-text">
+                Question will appear here
+            </div>
+            
+            <!-- Answer Progress Bar -->
+            <div id="answer-progress" style="margin: 15px 0;"></div>
+            
+            <div class="options-container" id="game-options">
+                <!-- Options will be populated here -->
+            </div>
+            
+            <div class="answer-feedback hidden" id="answer-feedback">
+                <!-- Feedback will be shown here -->
+            </div>
+            
+            <!-- Live Scores During Game -->
+            <div class="live-scores-game">
+                <h3>🏆 Live Scores</h3>
+                <div class="leaderboard-mini" id="game-leaderboard">
+                    <p class="no-data">Scores will appear here</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Number Hunt Game Screen -->
+        <div id="number-hunt-screen" class="card hidden">
+            <div class="question-header">
+                <div class="question-number">🔢 Number Hunt</div>
+                <div class="timer-large" id="number-hunt-timer">00.00s</div>
+            </div>
+            
+            <div class="number-hunt-info">
+                <p>Find and click numbers from <strong>1</strong> to <strong id="max-number">50</strong> in order!</p>
+                <div class="progress-container" style="margin: 15px 0;">
+                    <div style="display: flex; justify-content: space-between; margin-bottom: 5px;">
+                        <span>Your Progress:</span>
+                        <span id="number-hunt-progress">0/50</span>
+                    </div>
+                    <div class="progress-bar">
+                        <div class="progress-fill" id="number-hunt-progress-bar" style="width: 0%"></div>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="number-grid" id="number-grid">
+                <!-- Numbers will be populated here -->
+            </div>
+            
+            <!-- Live Scores During Number Hunt -->
+            <div class="live-scores-game">
+                <h3>🏆 Live Leaderboard</h3>
+                <div class="leaderboard-mini" id="number-hunt-leaderboard">
+                    <p class="no-data">Scores will appear here</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Results Screen -->
+        <div id="results-screen" class="card hidden">
+            <h2>🏆 Game Results</h2>
+            <div class="player-final-score">
+                <h3>Your Final Score: <span id="final-score">0</span> points</h3>
+                <!-- Achievement message will be inserted here -->
+            </div>
+            
+            <!-- Enhanced Final Leaderboard -->
+            <div class="final-results-container">
+                <h3>📊 Final Standings</h3>
+                <div class="leaderboard-final" id="final-leaderboard">
+                    <!-- Leaderboard will be populated here -->
+                </div>
+            </div>
+            
+            <div class="question-by-question-results" id="quiz-results-section">
+                <h3>📋 Question Results</h3>
+                <div id="question-history">
+                    <!-- Question history will be populated here -->
+                </div>
+            </div>
+
+            <div class="number-hunt-results" id="number-hunt-results-section" style="display: none;">
+                <h3>⏱️ Number Hunt Results</h3>
+                <div id="number-hunt-stats">
+                    <!-- Number hunt stats will be populated here -->
+                </div>
+            </div>
+            
+            <div class="controls">
+                <button onclick="leaveGame()" class="secondary">Leave Game</button>
+                <button onclick="playAgain()" class="success">Play Again</button>
+            </div>
+        </div>
+    </div>
+
+    <script src="scripts/shared-storage-firebase.js"></script>
+    <script src="scripts/player.js"></script>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            console.log('🔄 Initializing player interface...');
+            
+            // Auto-focus on name field
+            setTimeout(() => {
+                const nameField = document.getElementById('player-name');
+                if (nameField && !nameField.value) {
+                    nameField.focus();
+                }
+            }, 500);
+        });
+
+        // Global functions for the player
+        function joinGame() {
+            if (window.player && typeof window.player.joinGame === 'function') {
+                window.player.joinGame();
+            } else {
+                console.error('Player not initialized yet');
+                alert('System is still loading. Please wait a moment and try again.');
+            }
+        }
+
+        function leaveGame() {
+            if (window.player && typeof window.player.leaveGame === 'function') {
+                window.player.leaveGame();
+            }
+        }
+
+        function playAgain() {
+            if (window.player && typeof window.player.playAgain === 'function') {
+                window.player.playAgain();
+            }
+        }
+    </script>
+
+    <style>
+        .number-grid {
+            display: grid;
+            grid-template-columns: repeat(10, 1fr);
+            gap: 8px;
+            margin: 20px 0;
+        }
+
+        .number-cell {
+            background: var(--primary);
+            color: #000;
+            padding: 15px 5px;
+            text-align: center;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: bold;
+            font-size: 1.1em;
+            transition: all 0.3s ease;
+            border: 2px solid transparent;
+            min-height: 50px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .number-cell:hover {
+            transform: scale(1.05);
+            border-color: var(--secondary);
+        }
+
+        .number-cell.found {
+            background: var(--success);
+            color: #000;
+            cursor: default;
+            transform: scale(0.95);
+        }
+
+        .number-cell.wrong {
+            background: var(--danger);
+            color: #fff;
+            animation: shake 0.5s;
+        }
+
+        .number-cell.current {
+            background: var(--secondary);
+            color: #000;
+            border: 2px solid var(--accent);
+            box-shadow: 0 0 15px var(--secondary);
+            animation: pulse-glow 2s infinite;
+        }
+
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            25% { transform: translateX(-5px); }
+            75% { transform: translateX(5px); }
+        }
+
+        @keyframes pulse-glow {
+            0%, 100% { box-shadow: 0 0 15px var(--secondary); }
+            50% { box-shadow: 0 0 25px var(--secondary); }
+        }
+
+        /* FIXED: Progress bar styles */
+        .progress-container {
+            margin: 15px 0;
+            padding: 15px;
+            background: #2a2a2a;
+            border-radius: 10px;
+            border: 1px solid #333;
+        }
+
+        .progress-bar {
+            width: 100%;
+            height: 8px;
+            background: #444;
+            border-radius: 4px;
+            overflow: hidden;
+            margin-top: 10px;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: var(--primary);
+            transition: width 0.3s ease;
+        }
+
+        /* FIXED: Hidden class to ensure proper hiding */
+        .hidden {
+            display: none !important;
+            visibility: hidden !important;
+            opacity: 0 !important;
+            height: 0 !important;
+            overflow: hidden !important;
+            pointer-events: none !important;
+        }
+
+        /* FIXED: Loading spinner */
+        .loading-spinner {
+            border: 4px solid #333;
+            border-top: 4px solid var(--primary);
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 20px;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        /* FIXED: No data message */
+        .no-data {
+            text-align: center;
+            color: var(--text-secondary);
+            font-style: italic;
+            padding: 20px;
+        }
+
+        /* FIXED: Leaderboard item styles */
+        .leaderboard-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 12px 15px;
+            margin: 8px 0;
+            background: #333;
+            border-radius: 8px;
+            border: 1px solid #444;
+            transition: all 0.3s ease;
+        }
+
+        .leaderboard-item.you {
+            background: linear-gradient(135deg, var(--primary), #6c5ce7);
+            border-color: var(--primary);
+            transform: scale(1.02);
+            box-shadow: 0 4px 15px rgba(108, 92, 231, 0.3);
+        }
+
+        .leaderboard-item.top-three {
+            background: linear-gradient(135deg, #f9c74f, #f8961e);
+            border-color: #f9c74f;
+            color: #000;
+        }
+
+        /* FIXED: Answer feedback styles */
+        .answer-feedback {
+            margin: 20px 0;
+            padding: 20px;
+            border-radius: 10px;
+            text-align: center;
+        }
+
+        .feedback-correct {
+            background: rgba(46, 204, 113, 0.2);
+            border: 2px solid var(--success);
+            color: var(--success);
+        }
+
+        .feedback-incorrect {
+            background: rgba(231, 76, 60, 0.2);
+            border: 2px solid var(--danger);
+            color: var(--danger);
+        }
+
+        /* FIXED: Option styles */
+        .option {
+            padding: 25px 20px;
+            background: var(--light);
+            border-radius: 12px;
+            cursor: pointer;
+            text-align: left;
+            font-weight: 600;
+            font-size: 1.2em;
+            transition: all 0.3s ease;
+            border: 3px solid transparent;
+            color: var(--text-primary);
+            display: flex;
+            align-items: center;
+            min-height: 90px;
+        }
+
+        .option:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 8px 25px rgba(0, 0, 0, 0.4);
+            border-color: var(--primary);
+            background: #333;
+        }
+
+        .option.selected {
+            background: var(--primary);
+            color: #000000;
+            border-color: var(--secondary);
+            transform: scale(1.02);
+        }
+
+        .option.correct {
+            background: var(--success);
+            color: #000000;
+            border-color: var(--success);
+        }
+
+        .option.incorrect {
+            background: var(--danger);
+            color: #000000;
+            border-color: var(--danger);
+        }
+
+        .option-letter {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            width: 40px;
+            height: 40px;
+            background: var(--primary);
+            color: #000000;
+            border-radius: 50%;
+            text-align: center;
+            line-height: 1;
+            margin-right: 20px;
+            font-weight: bold;
+            flex-shrink: 0;
+            font-size: 1.1em;
+            border: 2px solid transparent;
+        }
+
+        .option.selected .option-letter {
+            background: #000000;
+            color: var(--primary);
+            border-color: var(--secondary);
+        }
+
+        @media (max-width: 768px) {
+            .number-grid {
+                grid-template-columns: repeat(5, 1fr);
+                gap: 6px;
+            }
+            
+            .number-cell {
+                padding: 12px 3px;
+                font-size: 1em;
+                min-height: 45px;
+            }
+
+            .option {
+                padding: 20px 15px;
+                min-height: 80px;
+                font-size: 1.1em;
+            }
+
+            .option-letter {
+                width: 35px;
+                height: 35px;
+                margin-right: 15px;
+            }
+        }
+
+        @media (max-width: 480px) {
+            .number-grid {
+                grid-template-columns: repeat(4, 1fr);
+                gap: 4px;
+            }
+            
+            .number-cell {
+                padding: 10px 2px;
+                font-size: 0.9em;
+                min-height: 40px;
+            }
+
+            .option {
+                padding: 15px;
+                font-size: 1em;
+                min-height: 70px;
+            }
+        }
+    </style>
+</body>
+</html>
